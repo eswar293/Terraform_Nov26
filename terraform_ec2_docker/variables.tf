@@ -1,8 +1,9 @@
-variable "vpc_cidr" {}
-variable "prefix" {}
-variable "sibnet_cidr" {}
+variable "custom_vpc_cidr_block" {}
+variable "env_prefix" {}
+variable "subnet_cidr_block" {}
 variable "avail_zone" {}
 variable "my_ip" {}
-variable "public_key" {}
-variable "ami_image_id" {}
+variable "image_owners" {}
+variable "image_name" {}
+variable "key_location" {}
 variable "instance_type" {}

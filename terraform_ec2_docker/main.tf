@@ -1,19 +1,19 @@
 resource "aws_vpc" "custom_vpc" {
-  cidr_block = var.vpc_cidr
+  cidr_block = var.custom_vpc_cidr_block
 
   tags = {
-    Name = "${var.prefix}-vpc"
+    Name = "${var.env_prefix}-vpc"
   }
 }
 
 resource "aws_subnet" "custom_subnet" {
   vpc_id = aws_vpc.custom_vpc.id
 
-  cidr_block        = var.sibnet_cidr
+  cidr_block        = var.subnet_cidr_block
   availability_zone = var.avail_zone
 
   tags = {
-    Name = "${var.prefix}-subnet"
+    Name = "${var.env_prefix}-subnet"
   }
 }
 
@@ -21,12 +21,12 @@ resource "aws_internet_gateway" "custom_igw" {
   vpc_id = aws_vpc.custom_vpc.id
 
   tags = {
-    Name = "${var.prefix}-igw"
+    Name = "${var.env_prefix}-igw"
   }
 }
 
 resource "aws_default_route_table" "custom_default_rtb" {
-  default_route_table_id = aws_vpc.custom_vpc.default_route_table_id
+  default_route_table_id = "aws_vpc.custom_vpc.id.default_route_table.id"
 
   route {
     cidr_block = "0.0.0.0/0"
@@ -34,19 +34,23 @@ resource "aws_default_route_table" "custom_default_rtb" {
   }
 
   tags = {
-    Name = "${var.prefix}-default_rtb"
+    Name = "${var.env_prefix}-default_rtb"
   }
 }
 
-resource "aws_security_group" "custom_sg" {
-  name   = "custom_sg"
+resource "aws_route_table_association" "custom_rtba" {
+  subnet_id      = aws_subnet.custom_subnet.id
+  route_table_id = "aws_vpc.custom_vpc.id.default_route_table.id"
+}
+
+resource "aws_default_security_group" "custom_sg" {
   vpc_id = aws_vpc.custom_vpc.id
 
   ingress {
     from_port   = 22
     to_port     = 22
     protocol    = "TCP"
-    cidr_blocks = var.my_ip
+    cidr_blocks = [var.my_ip]
   }
 
   ingress {
@@ -59,32 +63,22 @@ resource "aws_security_group" "custom_sg" {
   egress {
     from_port   = 0
     to_port     = 0
-    protocol    = -1
+    protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
 
   tags = {
-    Name = "${var.prefix}-default_sg"
+    Name = "${var.env_prefix}-sg"
   }
 }
 
-resource "aws_key_pair" "ssh_key" {
-  key_name   = "ssh_key"
-  public_key = file(var.public_key)
-}
-
-data "aws_ami" "custom_ami" {
+data "aws_ami" "custom_app_image" {
   most_recent = true
-  owners      = ["099720109477"]
+  owners      = var.image_owners
 
   filter {
     name   = "name"
-    values = var.ami_image_id
-  }
-
-  filter {
-    name   = "virtualization-type"
-    values = ["hvm"]
+    values = [var.image_name]
   }
 
   filter {
@@ -93,20 +87,25 @@ data "aws_ami" "custom_ami" {
   }
 }
 
-resource "aws_instance" "custom_instance" {
-  ami           = data.aws_ami.custom_ami.id
-  instance_type = var.instance_type
-
-  subnet_id                   = aws_subnet.custom_subnet.id
-  vpc_security_group_ids      = [aws_security_group.custom_sg.id]
-  associate_public_ip_address = true
-  key_name                    = aws_key_pair.ssh_key.key_name
+resource "aws_key_pair" "ssh_key" {
+  key_name   = "ssh_key"
+  public_key = file(var.key_location)
 
   tags = {
-    Name = "${var.prefix}-custom_instance"
+    Name = "${var.env_prefix}-key"
   }
 }
 
+resource "aws_instance" "custom_server" {
+  ami           = data.aws_ami.custom_app_image.id
+  instance_type = "var.instance_type"
 
+  subnet_id              = aws_subnet.custom_subnet.id
+  vpc_security_group_ids = [aws_default_security_group.custom_sg.id]
+  availability_zone      = var.avail_zone
+  key_name               = aws_key_pair.ssh_key.key_name
 
-
+  tags = {
+    Name = "${var.env_prefix}-server"
+  }
+}
