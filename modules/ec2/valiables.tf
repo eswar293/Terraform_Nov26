@@ -1,0 +1,11 @@
+variable "UAT_vpc" {}
+variable "my_ip" {}
+variable "key_name" {}
+variable "key_location" {}
+variable "env-prefix" {}
+variable "owner_name" {}
+variable "image_name" {}
+variable "arch_type" {}
+variable "instance_type" {}
+variable "cidr_subnet" {}
+variable "avail_zone" {}

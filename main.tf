@@ -1,67 +1,35 @@
 
-variable "subnet2_cidr" {
-    description = "Dev_subnet2 cidr clock"
+resource "aws_vpc" "UAT_vpc" {
+  cidr_block = var.UAT_vpc
+
+  tags = {
+    Name = "UAT_VPC"
+  }
 }
 
-variable "subnet1_cidr" {
-    description = "Dev_subnet1 cidr block" 
+module "UAT_subnet" {
+  source                 = "/Users/eswarkumar/Terraform_Nov26/modules/subnets"
+  cidr_subnet            = var.cidr_subnet
+  avail_zone             = var.avail_zone
+  env-prefix             = var.env-prefix
+  UAT_vpc                = aws_vpc.UAT_vpc.id
+  default_route_table_id = aws_vpc.UAT_vpc.default_route_table_id
+
 }
 
-variable "Dev_vpc" {
-    description = "Dev_vpc cidr block"
+module "UAT_Instance" {
+  source = "/Users/eswarkumar/Terraform_Nov26/modules/ec2"
+
+  UAT_vpc       = aws_vpc.UAT_vpc.id
+  my_ip         = var.my_ip
+  key_name      = var.key_name
+  key_location  = var.key_location
+  env-prefix    = var.env-prefix
+  owner_name    = var.owner_name
+  image_name    = var.image_name
+  arch_type     = var.arch_type
+  instance_type = var.instance_type
+  cidr_subnet   = module.UAT_subnet.subnet.id
+  avail_zone    = var.avail_zone
 }
 
-variable "environment" {
-    description = "Specify the environment"
-}
-
-data "aws_vpc" "default_vpc" {
-    default = true
-}
-
-output "default_subnet" {
-    value = data.aws_vpc.default_vpc.id
-}
-
-
-resource "aws_vpc" "Dev_vpc" {
-    cidr_block = var.Dev_vpc
-
-    tags = {
-        Name = "Dev_VPC"
-    }
-}
-
-output "vpc_id" {
-    value = aws_vpc.Dev_vpc.id
-}
-
-resource "aws_subnet" "Dev_subnet1" {
-    vpc_id = aws_vpc.Dev_vpc.id
-    cidr_block = var.subnet1_cidr
-    availability_zone = "ap-south-1c"
-
-    tags = {
-        Name = "Dev_Subnet1"
-        Environment = var.environment
-    }
-}
-
-output "Subnet_id1" {
-    value = aws_subnet.Dev_subnet1.id
-}
-
-resource "aws_subnet" "Dev_subnet2" {
-    vpc_id = aws_vpc.Dev_vpc.id
-    cidr_block = var.subnet2_cidr
-    availability_zone = "ap-south-1a"
-
-    tags = {
-        Name = "Dev_Subnet2"
-        Environment = var.environment
-    }
-}
-
-output "Subnet_id2" {
-    value = aws_subnet.Dev_subnet2.id
-}
