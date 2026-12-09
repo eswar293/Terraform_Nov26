@@ -1,12 +1,7 @@
-variable "UAT_vpc" {}
-variable "cidr_subnet" {}
-variable "avail_zone" {}
-variable "env-prefix" {}
-variable "default_route_table_id" {}
-variable "my_ip" {}
-variable "key_location" {}
-variable "key_name" {}
-variable "owner_name" {}
-variable "image_name" {}
-variable "arch_type" {}
-variable "instance_type" {}
+locals {
+  nedi_vpc_cidr_block = "10.0.0.0/16"
+  private_subnets     = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
+  public_subnets      = ["10.0.4.0/24", "10.0.5.0/24", "10.0.6.0/24"]
+  name                = "nedi-eks-cluster"
+  Evironment          = "UAT"
+}
